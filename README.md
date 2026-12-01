@@ -45,11 +45,3 @@ Todo se guarda en `resultados/`:
 
 Resultado principal: se necesitan **6 réplicas** (probabilidad de saturación 0,019, IC 95 % de Wilson [0,012; 0,029]). Un análisis que solo mira el pico de $m(t)$ recomendaría 4, pero con 4 réplicas la probabilidad de saturación es 0,472.
 
-## Estructura
-
-```
-simulacion_condor.ipynb   cuaderno con todo el código y su explicación
-requirements.txt          dependencias (numpy, matplotlib y pandas)
-resultados/               figuras y tablas generadas
-reporte/                  fuente LaTeX del reporte (main.tex y figuras)
-```
