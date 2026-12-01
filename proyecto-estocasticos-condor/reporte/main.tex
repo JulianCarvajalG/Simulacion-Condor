@@ -1,0 +1,193 @@
+\documentclass[10pt,letterpaper]{article}
+
+% ------------------------------------------------------------------
+% Datos para completar antes de compilar
+% ------------------------------------------------------------------
+\newcommand{\autor}{Nombre Apellido}
+\newcommand{\codigo}{20XXXXXXXXX}
+\newcommand{\docente}{Nombre del docente}
+\newcommand{\fecha}{Bogotá D.C., 2026}
+\newcommand{\enlacevideo}{\url{https://youtu.be/XXXXXXXXXXX}}
+\newcommand{\enlacerepo}{\url{https://github.com/usuario/proyecto-estocasticos-condor}}
+
+% Portada en hoja aparte. El enunciado limita el reporte a dos páginas;
+% si el docente cuenta la portada como página, cambiar a \portadafalse:
+% el título, el autor y los enlaces ya están al inicio de la página 1.
+\newif\ifportada
+\portadatrue
+
+% ------------------------------------------------------------------
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish]{babel}
+\usepackage{amsmath}
+\usepackage{newtxtext,newtxmath}
+\usepackage{icomma}
+\usepackage[margin=1.8cm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{caption}
+\usepackage{titlesec}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{figuras/}}
+\captionsetup{font=small, labelfont=bf, labelsep=period, skip=4pt}
+\captionsetup[table]{position=top}
+\titleformat{\section}{\normalsize\bfseries}{\thesection.}{0.5em}{}
+\titlespacing*{\section}{0pt}{1.2ex plus 0.3ex minus 0.2ex}{0.4ex plus 0.2ex}
+\setlength{\parskip}{0pt}
+\setlength{\intextsep}{8pt plus 2pt minus 2pt}
+\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
+
+% Menos espacio alrededor de las ecuaciones en display
+\makeatletter
+\g@addto@macro\normalsize{%
+  \setlength\abovedisplayskip{5pt plus 2pt minus 2pt}%
+  \setlength\belowdisplayskip{5pt plus 2pt minus 2pt}%
+  \setlength\abovedisplayshortskip{2pt plus 2pt}%
+  \setlength\belowdisplayshortskip{4pt plus 2pt minus 2pt}}
+\makeatother
+
+\begin{document}
+
+% ------------------------------------------------------------------
+% Portada
+% ------------------------------------------------------------------
+\ifportada
+\begin{titlepage}
+\centering
+{\large UNIVERSIDAD DISTRITAL FRANCISCO JOSÉ DE CALDAS\par}
+\vspace{6pt}
+Facultad de Ingeniería\\[2pt]
+Proyecto Curricular de Ingeniería de Sistemas
+
+\vspace{4cm}
+{\LARGE\bfseries Simulación de la carga del portal Cóndor\\[4pt] durante la apertura de matrículas\par}
+\vspace{0.8cm}
+{\Large Proceso de difusión y Monte Carlo\par}
+\vspace{1.5cm}
+{\large Proyecto final\\[2pt] Procesos Estocásticos\par}
+
+\vfill
+{\large Presentado por\\[4pt] \autor\\ Código \codigo\par}
+\vspace{1.2cm}
+{\large Presentado a\\[4pt] \docente\par}
+\vfill
+
+\begin{tabular}{rl}
+Video: & \enlacevideo\\
+Repositorio: & \enlacerepo
+\end{tabular}
+
+\vspace{1.5cm}
+{\large \fecha\par}
+\end{titlepage}
+\fi
+
+% ------------------------------------------------------------------
+% Título
+% ------------------------------------------------------------------
+{\centering
+{\large\bfseries Simulación de la carga del portal Cóndor durante la apertura de matrículas:\\ proceso de difusión y Monte Carlo\par}
+\vspace{4pt}
+\autor\ (código \codigo)\\
+{\small Procesos Estocásticos, Ingeniería de Sistemas, Universidad Distrital Francisco José de Caldas\\
+Video: \enlacevideo\qquad Repositorio: \enlacerepo\par}
+}
+\vspace{2pt}
+
+% ------------------------------------------------------------------
+\section{Modelo}
+
+La tasa de peticiones al portal Cóndor, en peticiones/s, es una curva base multiplicada por un factor aleatorio:
+\begin{equation}
+\lambda(t)=m(t)\,e^{X(t)},\qquad m(t)=8+17\exp\Big[-\Big(\frac{t-180}{120}\Big)^{2}\Big],\qquad 0\le t\le 600\ \text{s},
+\label{eq:lambda}
+\end{equation}
+donde $m(t)$ alcanza 25 peticiones/s en $t=180$~s y $X(t)$ es un proceso de Ornstein--Uhlenbeck:
+\begin{equation}
+dX_t=-\theta X_t\,dt+\sigma\,dB_t,\qquad X_0\sim N\Big(0, \frac{\sigma^2}{2\theta}\Big),\qquad \theta=\tfrac{1}{60}\ \text{s}^{-1},\quad \sigma=0,04 .
+\label{eq:ou}
+\end{equation}
+A diferencia de una ecuación diferencial ordinaria, \eqref{eq:ou} incluye el incremento browniano $dB_t\sim N(0, dt)$, por lo que su solución es un proceso aleatorio y no una única curva~\cite{oksendal}. La deriva $-\theta X_t\,dt$ devuelve a $X$ hacia cero (reversión a la media) y $\sigma\,dB_t$ lo perturba; su equilibrio da la varianza estacionaria $\sigma^2/(2\theta)=0,048$, que $X$ conserva en todo instante porque $X_0$ parte de esa distribución.
+
+Se usó el método de Euler--Maruyama~\cite{kloeden} con $\Delta t=0,1$~s (6000 pasos). Al integrar \eqref{eq:ou} entre $t_k=k\Delta t$ y $t_{k+1}$ con la deriva fija en su valor inicial, y como $B_{t_{k+1}}-B_{t_k}\sim N(0, \Delta t)$, se obtiene
+\begin{equation}
+X_{k+1}=(1-\theta\Delta t)\,X_k+\sigma\sqrt{\Delta t}\,Z_k,\qquad Z_k\sim N(0, 1)\ \text{independientes}.
+\label{eq:em}
+\end{equation}
+Al tomar varianzas en \eqref{eq:em}, la varianza estacionaria del esquema es $\sigma^2/[\theta(2-\theta\Delta t)]$, apenas un 0,08\,\% mayor que la exacta.
+
+Monte Carlo estima probabilidades y valores esperados con promedios de $N$ simulaciones independientes: la ley de los grandes números garantiza la convergencia y el teorema central del límite da intervalos de confianza cuyo ancho decrece como $1/\sqrt{N}$~\cite{ross}. Con $c$ réplicas de 10 peticiones/s, saturadas por encima del 80\,\% de uso, el sistema se satura cuando $\lambda(t)>8c$. Para $c=2, \dots, 7$ se usaron las mismas $N=1000$ trayectorias, de modo que las diferencias entre valores de $c$ no se deben al azar, y en cada una se registró si hubo saturación, el tiempo en saturación y las peticiones sobre el umbral, $\int_0^{600}(\lambda(t)-8c)^+dt$, estas dos con sumas de Riemann de paso $\Delta t$. Las medias se reportan con el intervalo $\bar x\pm1,96\,s/\sqrt{N}$, donde $s$ es la desviación estándar muestral, y la proporción $\hat p$ de trayectorias saturadas, con el intervalo de Wilson~\cite{wilson} con $z=1,96$,
+\begin{equation}
+\frac{\hat p+z^2/(2N)\pm z\sqrt{\hat p(1-\hat p)/N+z^2/(4N^2)}}{1+z^2/N},
+\label{eq:wilson}
+\end{equation}
+que no da extremos negativos ni ancho nulo cuando $\hat p$ es cercana a cero. Se elige el menor $c$ cuyo extremo superior de Wilson es menor que 0,05. Todas las simulaciones usan la semilla fija 2026.
+
+% ------------------------------------------------------------------
+\section{Resultados}
+
+\textbf{Parte 1.} Con $N=1000$ trayectorias, la varianza muestral de $X$ fue 0,04645 en $t=300$~s y 0,04794 en $t=600$~s, con errores relativos de 3,2\,\% y 0,1\,\% frente a 0,048, ambos menores que el error esperado $\sqrt{2/N}\approx 4,5\,\%$. Las trayectorias de la Figura~\ref{fig:tray} siguen la forma de $m(t)$ con desviaciones que persisten decenas de segundos (el 95\,\% del tiempo $e^{X}$ está entre 0,65 y 1,54), y algunas superan el umbral de cuatro réplicas cerca del pico.
+
+El parámetro $\theta$ es la rapidez con que el tráfico regresa a la curva base: la correlación de $X$ decae como $e^{-\theta|s|}$, así que $1/\theta=60$~s es la duración típica de una ráfaga. El parámetro $\sigma$ es la intensidad de las perturbaciones, como oleadas de estudiantes que ingresan o recargan la página a la vez. Duplicar $\theta$ acorta las ráfagas a 30~s y reduce la varianza a 0,024: con $c=4$ la probabilidad de saturación baja de 0,472 a 0,387, porque las desviaciones son menores pero más frecuentes, y con $c=6$ baja de 0,019 a 0. Duplicar $\sigma$ cuadruplica la varianza (0,192), ensancha la banda de $e^{X}$ a $[0,42;\,2,36]$ y lleva la probabilidad con $c=6$ a 0,408. Como la varianza es $\sigma^2/(2\theta)$, el sistema es mucho más sensible a $\sigma$ que a $\theta$.
+
+\begin{figure}[!htb]
+\centering
+\begin{minipage}[t]{0.485\textwidth}
+\centering
+\includegraphics[width=\linewidth]{fig1_trayectorias.pdf}
+\caption{Cinco trayectorias de $\lambda(t)$ sobre la curva base $m(t)$. Las líneas punteadas son los umbrales $8c$ para $c=4$, $5$ y $6$.}
+\label{fig:tray}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.485\textwidth}
+\centering
+\includegraphics[width=\linewidth]{fig2_validacion.pdf}
+\caption{Error absoluto y semiamplitud de Wilson al estimar $P(X(600)>0,2)$ frente a $N$. Referencia: $1,96\sqrt{p(1-p)/N}$.}
+\label{fig:val}
+\end{minipage}
+\end{figure}
+
+\textbf{Validación de Monte Carlo.} Como $X(600)\sim N(0;\,0,048)$, el valor exacto es $p=P(X(600)>0,2)=1-\Phi(0,2/\sqrt{0,048})=0,1807$. Con los primeros $N$ de $10^5$ valores simulados de $X(600)$, la estimación pasó de $\hat p=0,100$ con $N=10$ a $\hat p=0,1801$ con $N=10^5$ (intervalo de Wilson $[0,1777;\,0,1825]$), y $p$ quedó dentro del intervalo en los cinco casos. En la Figura~\ref{fig:val}, la semiamplitud tiene pendiente $-0,48$ y el error absoluto, más irregular porque proviene de una sola muestra, $-0,51$. Ambas son cercanas a $-1/2$: el error decrece como $1/\sqrt{N}$, y reducirlo diez veces exige cien veces más simulaciones.
+
+\textbf{Saturación del servidor.} Según el Cuadro~\ref{tab:sat}, con $c\le 3$ la saturación es prácticamente segura y con $c=4$ ocurre en el 47,2\,\% de las trayectorias. Con $c=5$ la probabilidad baja a 0,112, pero todo su intervalo está por encima de 0,05; con $c=6$ el extremo superior de Wilson es 0,029, el primero menor que 0,05. En las dos últimas filas, algunos intervalos de las medias tienen extremos inferiores negativos, pues casi todas las trayectorias aportan cero y la aproximación normal deja de ser adecuada; por eso la decisión se toma con el intervalo de Wilson.
+
+\begin{table}[!htb]
+\centering
+\caption{Métricas de saturación por número de réplicas $c$ ($N=1000$). Entre corchetes, intervalos del 95\,\%: de Wilson para la probabilidad y $\bar x\pm 1,96\,s/\sqrt{N}$ para las medias. En negrita, el valor recomendado.}
+\label{tab:sat}
+\small
+\begin{tabular}{@{}ccccc@{}}
+\toprule
+$c$ & Umbral $8c$ (pet./s) & Probabilidad de saturación & Tiempo en saturación (s) & Peticiones sobre el umbral \\
+\midrule
+2 & 16 & 1,000 [0,996; 1,000] & 203,95 [201,27; 206,64] & 1364,97 [1324,47; 1405,46] \\
+3 & 24 & 0,950 [0,935; 0,962] & 69,44 [66,49; 72,39] & 307,69 [286,17; 329,20] \\
+4 & 32 & 0,472 [0,441; 0,503] & 11,16 [9,89; 12,42] & 40,09 [33,22; 46,95] \\
+5 & 40 & 0,112 [0,094; 0,133] & 1,19 [0,82; 1,56] & 3,97 [2,24; 5,69] \\
+\textbf{6} & \textbf{48} & \textbf{0,019 [0,012; 0,029]} & \textbf{0,11 [0,01; 0,20]} & \textbf{0,24 [$-$0,05; 0,53]} \\
+7 & 56 & 0,001 [0,000; 0,006] & 0,0012 [$-$0,0012; 0,0036] & 0,0005 [$-$0,0005; 0,0015] \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ------------------------------------------------------------------
+\section{Conclusiones}
+
+Se recomiendan $c=6$ réplicas para el portal Cóndor durante los diez minutos posteriores a la apertura de matrículas: es el menor número cuya probabilidad de saturación tiene extremo superior de Wilson menor del 5\,\% ($\hat p=0,019$, intervalo $[0,012;\,0,029]$), con un tiempo medio en saturación de 0,11~s $[0,01;\,0,20]$ y 0,24 peticiones sobre el umbral en promedio. Con cinco réplicas la probabilidad sería 0,112 $[0,094;\,0,133]$, más del doble de la tolerada.
+
+Un análisis determinista que ignora el ruido y solo exige que $8c$ supere el pico de 25 peticiones/s de $m(t)$ recomendaría $c=4$, pues $8\cdot 4=32>25$; sin embargo, con cuatro réplicas el portal se saturaría con probabilidad 0,472 $[0,441;\,0,503]$, casi en una de cada dos aperturas. La saturación depende del máximo de $\lambda(t)$ en toda la ventana y no de su valor típico: como el ruido es multiplicativo y persistente, ese máximo tiene una mediana de 31,6 y un percentil 95 de 43,5 peticiones/s, muy por encima de los 25 de la curva base. El análisis determinista dimensiona el sistema para el tráfico medio, mientras que la saturación la producen las fluctuaciones; para acotar el riesgo de saturación es necesario modelar la distribución del tráfico y no solo su forma media.
+
+% ------------------------------------------------------------------
+{\footnotesize
+\begin{thebibliography}{4}
+\setlength{\itemsep}{0pt}
+\bibitem{oksendal} B.~\O{}ksendal, \emph{Stochastic Differential Equations: An Introduction with Applications}, 6.\textsuperscript{a} ed. Berlín: Springer, 2003.
+\bibitem{kloeden} P.~E. Kloeden y E.~Platen, \emph{Numerical Solution of Stochastic Differential Equations}. Berlín: Springer, 1992.
+\bibitem{ross} S.~M. Ross, \emph{Simulation}, 5.\textsuperscript{a} ed. Ámsterdam: Academic Press, 2013.
+\bibitem{wilson} E.~B. Wilson, ``Probable inference, the law of succession, and statistical inference'', \emph{Journal of the American Statistical Association}, vol.~22, n.\textsuperscript{o}~158, pp.~209--212, 1927.
+\end{thebibliography}
+}
+
+\end{document}
