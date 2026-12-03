@@ -6,7 +6,7 @@ Proyecto final de **Procesos Estocásticos**, Ingeniería de Sistemas, Universid
 [COLAB](https://colab.research.google.com/drive/1o0W5JHj3cB3dYcBi8GEDdhVYwBCq0YyT?usp=sharing)
 
 # LINK DEL VIDEO
-[VIDEO EXPLICATIVO](https://youtu.be/EaHEDTyu6So)
+[VIDEO EXPLICATIVO](https://youtu.be/OPg6zgvYEIU?si=0j0NWz_UFlXNMsHa)
 
 El objetivo es decidir cuántas réplicas del servidor necesita el portal de inscripciones Cóndor durante los diez minutos posteriores a la apertura de matrículas, de modo que la probabilidad de que el sistema se sature en algún momento sea menor del 5 %.
 
